@@ -392,17 +392,18 @@ export interface SettleResult {
 }
 
 /**
- * 独食者按名次的基础分（v0.3 定稿）。
+ * 独食者按名次的基础分（v0.3.2 定稿）。
  *
  *   头游 +12（三家各 −4）
- *   二游  −6（三家各 +2）
+ *   二游  +6（三家各 −2）
  *   三游 −12（三家各 +4）
  *   四游 −12（三家各 +4）
  *
- * 只有头游是正值，所以"独食必须头游才算赢"在新表下自动成立。
- * 全部零和：独食者的分由另外三家均摊。摆牌时再乘 baiPaiMultiplier。
+ * 头游、二游是正分，三游四游一次性重罚 —— 所以"二游也算赢"。
+ * 但**摆牌除外**：摆牌亮出全部手牌，只有头游兑奖，二游及以后一律按四游翻倍算（见 settle）。
+ * 全部零和：独食者的分由另外三家均摊。
  */
-export const SOLO_SCORES: Record<number, number> = { 1: 12, 2: -6, 3: -12, 4: -12 };
+export const SOLO_SCORES: Record<number, number> = { 1: 12, 2: 6, 3: -12, 4: -12 };
 
 /** 结算（纯函数，不修改 state.scores） */
 export function settle(state: GameState): SettleResult {
@@ -418,8 +419,8 @@ export function settle(state: GameState): SettleResult {
   } else if (state.soloSeat !== null) {
     const solo = state.soloSeat;
     const p = state.seats[solo].place ?? 4;
-    // 摆牌 = 该名次分数 × 倍数。二游本来就是负分，所以"摆牌必须头游"自动成立
-    const base = SOLO_SCORES[p] ?? SOLO_SCORES[4];
+    // 摆牌：只有头游兑奖，其余名次一律按四游算再翻倍（二游 +6 也算输，否则"摆牌必须头游"形同虚设）
+    const base = state.baiPai && p !== 1 ? SOLO_SCORES[4] : (SOLO_SCORES[p] ?? SOLO_SCORES[4]);
     const v = state.baiPai ? base * state.rules.baiPaiMultiplier : base;
     reason = state.baiPai ? `摆牌独食${PLACE_NAMES[p]}` : `独食${PLACE_NAMES[p]}`;
     deltas[solo] = v;

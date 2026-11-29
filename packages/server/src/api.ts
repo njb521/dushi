@@ -8,6 +8,7 @@
  *   POST /api/password   { oldPassword, newPassword }   → 200 { user, stats }
  *   GET  /api/leaderboard                              → 200 { rows: [...] }
  *   GET  /api/history                                  → 200 { rows: [...] }
+ *   GET  /api/presence                                 → 200 { rows: [{ id, username, status, roomCode }] }
  *
  * 约定：所有错误都是 `{ error: "中文人话" }`，客户端直接显示。
  */
@@ -27,6 +28,7 @@ import {
 } from './db.ts';
 import { burnVerifyTime, hashPassword, verifyPassword } from './auth/password.ts';
 import { checkLimiter, loginLimiter, registerLimiter } from './auth/limiter.ts';
+import { snapshot as presenceSnapshot, touch as presenceTouch } from './presence.ts';
 import {
   clearCookie,
   isHttps,
@@ -135,6 +137,18 @@ function authPayload(user: PublicUser): { user: PublicUser; stats: PublicStats }
   return { user, stats: statsOf(user.id) };
 }
 
+/**
+ * 在线列表。**这次请求本身就是一次心跳** —— 大厅里每 15 秒调一次，
+ * 既拿到最新名单，也顺手告诉服务端"我还开着页面"。
+ */
+function presence(req: IncomingMessage, res: ServerResponse): boolean {
+  const user = requireUser(req, res);
+  if (!user) return true;
+  presenceTouch(user.id, user.username);
+  json(res, 200, { rows: presenceSnapshot(user.id) });
+  return true;
+}
+
 function requireUser(req: IncomingMessage, res: ServerResponse): SessionUser | null {
   const user = userFromRequest(req);
   if (!user) fail(res, 401, '请先登录');
@@ -172,6 +186,8 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse): Prom
         return statsSummary(req, res);
       case 'GET /api/history':
         return history(req, res);
+      case 'GET /api/presence':
+        return presence(req, res);
       default:
         fail(res, 404, '接口不存在');
         return true;

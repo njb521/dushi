@@ -12,6 +12,15 @@ export interface Stats {
   bestStreak: number;
 }
 
+/** 在线状态（与服务端 presence.ts 对齐） */
+export interface PresenceRow {
+  id: number;
+  username: string;
+  status: 'lobby' | 'playing';
+  roomCode: string | null;
+  onlineSince: number;
+}
+
 export interface Me {
   user: { id: number; username: string };
   stats: Stats;
@@ -99,6 +108,8 @@ export const api = {
     call<HistoryPage>(`/api/history${before ? `?before=${before}` : ''}`),
   summary: (): Promise<Summary> => call<Summary>('/api/stats/summary'),
   leaderboard: (): Promise<Board> => call<Board>('/api/leaderboard'),
+  /** 谁在线；这次请求本身也是心跳（服务端据此判断"大厅里还有人"） */
+  presence: (): Promise<{ rows: PresenceRow[] }> => call<{ rows: PresenceRow[] }>('/api/presence'),
   changePassword: (oldPassword: string, newPassword: string): Promise<Me> =>
     call<Me>('/api/password', {
       method: 'POST',

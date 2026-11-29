@@ -13,7 +13,7 @@ import { RulesCard } from './RulesCard.tsx';
 import { Intro, introSeen } from './Intro.tsx';
 import { api } from './api.ts';
 import { isMuted, setMuted, sfx } from './sound.ts';
-import type { Me } from './api.ts';
+import type { Me, PresenceRow } from './api.ts';
 
 // ── 连接 ────────────────────────────────────────────────
 
@@ -88,6 +88,8 @@ function Lobby({ me, onMe }: { me: Me; onMe: (m: Me | null) => void }): ReactEle
   /** 建房房规：上次用的会记住 */
   const [rules, setRules] = useState<RuleDraft>(stored('dushi.rules', DEFAULT_RULES));
   const [showStats, setShowStats] = useState(false);
+  /** 谁在线；null = 还没拿到第一份 */
+  const [online, setOnline] = useState<PresenceRow[] | null>(null);
   const roomRef = useRef<Room | null>(null);
   const settledRound = useRef(0);
   const restored = useRef(false);
@@ -96,6 +98,37 @@ function Lobby({ me, onMe }: { me: Me; onMe: (m: Me | null) => void }): ReactEle
     setToast(msg);
     setTimeout(() => setToast(''), 3500);
   };
+
+  /**
+   * 在线列表：进大厅就拉一次，之后每 15 秒一次。
+   *
+   * 这个请求本身就是心跳 —— 服务端靠它判断"我还在大厅"。所以不需要额外的心跳接口。
+   * 切回标签页时立刻补一次：手机锁屏后定时器会被降频，回来要马上刷新。
+   */
+  useEffect(() => {
+    let alive = true;
+    const pull = (): void => {
+      api
+        .presence()
+        .then((r) => {
+          if (alive) setOnline(r.rows);
+        })
+        .catch(() => {
+          /* 拉不到就保持上一次的名单，不弹错 */
+        });
+    };
+    pull();
+    const timer = setInterval(pull, 15_000);
+    const onVisible = (): void => {
+      if (document.visibilityState === 'visible') pull();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('dushi.aifill', JSON.stringify(aiFill));
@@ -319,6 +352,40 @@ function Lobby({ me, onMe }: { me: Me; onMe: (m: Me | null) => void }): ReactEle
           {reconnecting && <p className="hint">断线重连中…</p>}
           {connError && <p className="err">{connError}</p>}
           <p className="hint">单人练习局不计生涯分，纯粹练手 / 熟悉牌序。</p>
+
+          {online !== null && (
+            <div className="online-box">
+              <div className="online-head">
+                <span>谁在线</span>
+                <b>{online.length} 人</b>
+              </div>
+              <ul className="online-list">
+                {online.map((u) => (
+                  <li key={u.id} className={u.id === me.user.id ? 'me' : ''}>
+                    <i className={u.status === 'playing' ? 'dot playing' : 'dot'} />
+                    <span className="name">
+                      {u.username || '（未知）'}
+                      {u.id === me.user.id && <em>（你）</em>}
+                    </span>
+                    {u.status === 'playing' ? (
+                      <>
+                        <span className="where">打牌中 · {u.roomCode}</span>
+                        {u.id !== me.user.id && (
+                          <button className="ghost tiny" onClick={() => void connect(u.roomCode!)}>
+                            加入
+                          </button>
+                        )}
+                      </>
+                    ) : (
+                      <span className="where">在大厅</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {online.length === 1 && <p className="hint">现在只有你在线上，喊一声吧。</p>}
+            </div>
+          )}
+
           <details className="lobby-rules">
             <summary>规则速查</summary>
             <RulesCard />
@@ -767,7 +834,7 @@ function Game({
         <div className="modal">
           <div className="modal-box">
             <h3>你是独食者</h3>
-            <p>♠3 和 ♠A 都在你手里，一人打三家。头游 +12、二游 −6、三四游 −12、投降 −12。如何开始？</p>
+            <p>♠3 和 ♠A 都在你手里，一人打三家。头游 +12、二游 +6、三四游 −12、投降 −12。如何开始？</p>
             <button className="primary" onClick={() => submitDeclare('none')}>
               不表态（暗打）
             </button>

@@ -37,6 +37,7 @@ import {
   patternName,
 } from '@dushi/rules';
 import { buildView } from './views.ts';
+import { clearRoom, enterRoom, leaveRoom } from './presence.ts';
 import { publicRules, rulesSummary, sanitizeRules } from './rules-options.ts';
 import type { View } from './views.ts';
 import { COOKIE_NAME, parseCookies, resolveSession } from './auth/session.ts';
@@ -197,7 +198,7 @@ export class GameRuntime {
       aiNote,
       `顺子 4-8..10-A（2、3 不入顺）`,
       `同花只比花色`,
-      `独食：头游+12 二游-6 三四游-12`,
+      `独食：头游+12 二游+6 三四游-12`,
       `身份牌单张收尾=判末位`,
       r.leadMustContainDiamond4 ? `首出必须含 ♦4` : null,
       `赛制：${mode}`,
@@ -290,6 +291,7 @@ export class DushiRoom extends Room {
     if (this.g.state) this.g.state.seats[seat].name = user.username;
     if (this.g.practice) this.fillBots(seat);
     if (wasBot && this.g.state) this.g.state.log.push(`${user.username} 接管了 AI 的座位`);
+    enterRoom(user.id, user.username, this.g.roomCode);
     this.pushAll();
   }
 
@@ -377,6 +379,7 @@ export class DushiRoom extends Room {
 
   override onDispose(): void {
     this.clearTimers();
+    clearRoom(this.g.roomCode);
   }
 
   /**
@@ -384,6 +387,8 @@ export class DushiRoom extends Room {
    * 局间如果房间开了 AI 补位，就把这个空位直接交给 AI —— 三个人也能继续打下一局。
    */
   private releaseSeat(seat: number): void {
+    const who = this.g.seatUsers[seat];
+    if (who) leaveRoom(who.id, this.g.roomCode);
     this.g.clients[seat] = null;
     this.g.ready[seat] = false;
     this.g.bots[seat] = false;

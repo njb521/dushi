@@ -15,7 +15,7 @@ export const RULES_TEXT = `牌大→小: 3 2 A K Q J 10 9 8 7 6 5 4
 五张跨型: 顺<同花<三带二<四带一<同花顺
 报单（剩1张）能压必须压
 身份牌（♠3/♠A）单独留到最后一张出 → 判最后一名
-♠3+♠A 同持=独食(1v3)；头游+12 二游-6 三四游-12`;
+♠3+♠A 同持=独食(1v3)；头游+12 二游+6 三四游-12`;
 
 export function RulesCard(): ReactElement {
   return <pre className="rules-card">{RULES_TEXT}</pre>;

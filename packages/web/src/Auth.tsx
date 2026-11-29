@@ -163,7 +163,7 @@ export function Auth({ onDone }: { onDone: (me: Me) => void }): ReactElement {
 五张跨型: 顺<同花<三带二<四带一<同花顺
 报单（剩1张）能压必须压
 身份牌（♠3/♠A）单独留到最后一张出 → 判最后一名
-♠3+♠A 同持=独食(1v3)；头游+12 二游-6 三四游-12`}</pre>
+♠3+♠A 同持=独食(1v3)；头游+12 二游+6 三四游-12`}</pre>
         </details>
       </form>
     </div>

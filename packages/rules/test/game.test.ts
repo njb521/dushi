@@ -35,22 +35,22 @@ test('2v2 计分：胜负以头游所在队为准', () => {
   assert.deepEqual(r.deltas, [-4, -4, 4, 4]);
 });
 
-test('独食计分：头游 +12，二游 −6，三四游 −12（三家均摊）', () => {
+test('独食计分：头游 +12，二游 +6，三四游 −12（三家均摊）', () => {
   assert.deepEqual(settle(makeFinished([0, 1, 2, 3], { soloSeat: 0 })).deltas, [12, -4, -4, -4]);
-  assert.deepEqual(settle(makeFinished([1, 0, 2, 3], { soloSeat: 0 })).deltas, [-6, 2, 2, 2]);
+  assert.deepEqual(settle(makeFinished([1, 0, 2, 3], { soloSeat: 0 })).deltas, [6, -2, -2, -2]);
   assert.deepEqual(settle(makeFinished([1, 2, 0, 3], { soloSeat: 0 })).deltas, [-12, 4, 4, 4]);
   assert.deepEqual(settle(makeFinished([1, 2, 3, 0], { soloSeat: 0 })).deltas, [-12, 4, 4, 4]);
 });
 
-test('摆牌：按名次翻倍（头游 +24，二游 −12，三四游 −24）', () => {
+test('摆牌：只有头游兑奖（+24），二游及以后一律按四游翻倍 −24', () => {
   assert.deepEqual(
     settle(makeFinished([0, 1, 2, 3], { soloSeat: 0, baiPai: true })).deltas,
     [24, -8, -8, -8],
   );
   assert.deepEqual(
     settle(makeFinished([1, 0, 2, 3], { soloSeat: 0, baiPai: true })).deltas,
-    [-12, 4, 4, 4],
-    '二游本身就是负分，翻倍后仍是输',
+    [-24, 8, 8, 8],
+    '二游平时是 +6，但摆牌只有头游兑奖 —— 二游照四游翻倍，仍是大输',
   );
   assert.deepEqual(
     settle(makeFinished([1, 2, 3, 0], { soloSeat: 0, baiPai: true })).deltas,

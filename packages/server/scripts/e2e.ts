@@ -295,6 +295,24 @@ async function main(): Promise<void> {
   }
   console.log(`4 客户端入房 ${CODE}`);
 
+  // ── 在线列表：进房的人应该显示"打牌中 + 房号"，别人在大厅点"加入"就靠它 ──
+  {
+    const pres = (await apiGet(accounts[0].token, '/api/presence')) as {
+      rows: { username: string; status: string; roomCode: string | null }[];
+    };
+    const inRoom = pres.rows.filter((r) => r.status === 'playing' && r.roomCode === CODE);
+    // 注意：main() 里的 `fail` 定义在更后面（TDZ），这里不能提前用
+    if (inRoom.length !== 4) {
+      console.error(`✗ 在线列表里"打牌中"应有 4 人，实际 ${inRoom.length}：${JSON.stringify(pres.rows)}`);
+      process.exit(1);
+    }
+    if (pres.rows[0].username !== accounts[0].username) {
+      console.error('✗ 在线列表应该把自己排最前');
+      process.exit(1);
+    }
+    console.log(`✓ 在线列表：4 人都在"打牌中"，房号 ${CODE}`);
+  }
+
   // ── 房号隔离：换一个房号必须建出另一个房间，不能被 joinOrCreate 并进同一个 ──
   const CODE2 = String(Number(CODE) + 1).padStart(6, '0');
   const otherRoom = await client.joinOrCreate('dushi', { code: CODE2, token: accounts[0].token });
