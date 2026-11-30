@@ -689,10 +689,8 @@ function Game({
   return (
     <div className="table">
       <header className="bar">
-        <span>
+        <span className="roomcode">
           房号 <b>{view.roomCode}</b>
-          {view.practice && <em className="tag practice">练习</em>}
-          {view.hasAi && !view.practice && <em className="tag practice">有 AI</em>}
         </span>
         <span className="round">{view.round > 0 ? view.match.label : '等待玩家'}</span>
         <span className="bar-acts">
@@ -973,20 +971,20 @@ function SeatChip({ s, rel, isTurn }: { s: SeatView; rel: number; isTurn: boolea
         s.bot ? ' bot' : ''
       }`}
     >
-      <div className="chip-head">
-        <b>
-          {s.name}
-          {s.revealed && <i className="flag">⚑</i>}
-        </b>
-        <span className="dim">{seatName[rel]}</span>
-      </div>
+      {/* 名字独占一行：之前和"上家/对家"挤一行，长名字会被截成 "AI·阿…" */}
+      <b className="chip-name">{s.name}</b>
       <div className="chip-body">
         <span className="cards-left">{empty ? '等待加入' : `${s.cards} 张`}</span>
         {s.place !== null && <span className="place">{PLACE_NAMES[s.place]}</span>}
-        {!s.connected && !empty && <span className="off-tag">断线</span>}
-        {s.bot && <span className="bot-tag">AI</span>}
       </div>
-      {s.career !== null && <div className="chip-career">生涯 {s.career}</div>}
+      {/* 身份/状态标记放张数下面，不再和名字抢宽度 */}
+      <div className="chip-meta">
+        <span>{seatName[rel]}</span>
+        {s.revealed && <em className="flag">⚑ 已亮</em>}
+        {s.bot && <span className="bot-tag">AI</span>}
+        {!s.connected && !empty && <span className="off-tag">断线</span>}
+        {s.career !== null && <span className="chip-career">生涯 {s.career}</span>}
+      </div>
     </div>
   );
 }
